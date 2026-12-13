@@ -167,7 +167,7 @@ input.num{width:220px;font-size:1.3em;font-weight:800;text-align:right;border:2p
 
 <!-- ===== 1. VÀO BÀI ===== -->
 <section id="scJoin" class="wrap">
-  <div class="noprint" style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;margin-bottom:6px"><a class="btn ghost sm" id="lkLt" href="luyentap.html" style="text-decoration:none">📚 Luyện tập</a><a class="btn ghost sm" id="lkKt" href="index.html" style="text-decoration:none">📝 Kiểm tra theo bài</a></div>
+  <div class="noprint" style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;margin-bottom:6px"><a class="btn ghost sm" id="lkLt" href="luyentap.html" style="text-decoration:none">📚 Luyện tập</a><a class="btn ghost sm" id="lkKt" href="index.html" style="text-decoration:none">📝 Kiểm tra theo bài</a><a class="btn ghost sm" id="lkTx" href="thuongxuyen.html" style="text-decoration:none">📋 Kiểm tra thường xuyên</a></div>
   <div class="hero">
     <div class="logo">📝</div>
     <div style="flex:1"><h1>Kiểm tra định kỳ – Tin học THCS</h1><div class="mut">Trắc nghiệm · Đúng/Sai · Tự luận — làm trực tiếp trên máy</div></div>
@@ -714,7 +714,7 @@ document.addEventListener("visibilitychange", function(){
 document.addEventListener("click", function(){ if(dangLam() && !fsEl() && $("ov").classList.contains("hide")) goFull(); });
 
 /* ======================= VÀO BÀI ======================= */
-if(!NET.web){ $("lkLt").href = "LuyenTap_TinHoc_THCS.html"; $("lkKt").href = "KiemTra_TinHoc_THCS.html"; }
+if(!NET.web){ $("lkLt").href = "LuyenTap_TinHoc_THCS.html"; $("lkKt").href = "KiemTra_TinHoc_THCS.html"; $("lkTx").href = "ThuongXuyen_TinHoc_THCS.html"; }
 var JOIN = { cfg: null, ds: [] };
 function joinMsg(t, cls){ var m = $("joinMsg"); m.className = "msg " + cls; m.innerHTML = t; m.classList.toggle("hide", !t); }
 $("inMa").addEventListener("input", function(){
@@ -729,7 +729,7 @@ function loadCode(ma){
     if(!d || !d.ma && !d.lop) throw new Error("ma");
     var de = d.de, ex = examOf(de);
     if(!de) throw new Error("cu");
-    if(!ex) throw new Error("de");
+    if(!ex){ JOIN.de = de; throw new Error("de"); }
     if(d.dk && +String(d.dk).replace(/\D/g, "") !== dayKey()) throw new Error("het");
     if(d.khoa){ JOIN.khoa = d.khoa; throw new Error("khoa"); }
     JOIN.cfg = { ma: ma, lop: String(d.lop || "").toUpperCase(), de: de, tg: +d.tg || ex.tg, vp: +d.vp || 3 };
@@ -751,7 +751,7 @@ function loadCode(ma){
       m === "xoa" ? "🗑️ Mã này đã bị thầy cô xoá. Em hỏi thầy cô mã mới nhé." :
       m === "khoa" ? "🔒 Mã này đã khoá (" + esc(prettyKhoa(JOIN.khoa)) + "). Em hỏi thầy cô nhé." :
       m === "cu" ? "⚠️ Mã này là mã của trang kiểm tra theo bài, không phải mã đề định kỳ." :
-      m === "de" ? "⚠️ Trang chưa có đề này. Thầy cô cần cập nhật trang." : "❌ Mã chưa đúng. Em xem lại mã thầy cô cho.", "bad");
+      m === "de" ? (/TX/.test(String(JOIN.de || "")) ? "⚠️ Đây là mã Kiểm tra thường xuyên – em mở trang 📋 Kiểm tra thường xuyên để làm bài." : "⚠️ Trang chưa có đề này. Thầy cô cần cập nhật trang.") : "❌ Mã chưa đúng. Em xem lại mã thầy cô cho.", "bad");
   });
 }
 function loadRoster(cfg){
