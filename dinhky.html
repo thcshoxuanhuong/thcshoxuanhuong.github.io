@@ -194,6 +194,7 @@ input.txct{font-family:Consolas,monospace;min-width:260px;letter-spacing:.5px;te
 .dkhk>b{color:#1F4E79;margin-right:4px}
 .dkm{border-radius:999px;padding:4px 10px;font-size:.88em;font-weight:600}
 .dkm.on{background:#e8f6ec;color:#1b7a3a}.dkm.off{background:#f1f3f6;color:#8593a3}.dkm i{font-weight:400}
+.names button.dn{opacity:.72;border-style:dashed}.dnx{font-style:normal;font-size:.8em;color:#1b7a3a;font-weight:700}
 </style>
 <script src="ketnoi.js"></script>
 <script src="maychu.js"></script>
@@ -969,7 +970,7 @@ function loadCode(ma){
     var ex = examOf(JOIN.cfg.de);
     joinMsg("✅ Lớp <b>" + esc(JOIN.cfg.lop) + "</b> · " + esc(ex.ten) + " · " + JOIN.cfg.tg + " phút", "ok");
     var h = "";
-    JOIN.ds.forEach(function(t, i){ if(t) h += "<button data-hs='" + (i + 1) + "'><b>" + (i + 1) + "</b><span>" + esc(t) + "</span></button>"; });
+    JOIN.ds.forEach(function(t, i){ var dn = (JOIN.da || []).indexOf(i + 1) >= 0; if(t) h += "<button data-hs='" + (i + 1) + "'" + (dn ? " class='dn' title='Bạn này đã nộp bài với mã này'" : "") + "><b>" + (i + 1) + "</b><span>" + esc(t) + (dn ? " <i class='dnx'>✔ đã nộp</i>" : "") + "</span></button>"; });
     $("names").innerHTML = h;
     $("manual").classList.toggle("hide", !!h);
     if(!h) $("names").innerHTML = "<div class='mut'>Chưa có danh sách lớp – em ghi số thứ tự và họ tên:</div>";
@@ -986,7 +987,7 @@ function loadCode(ma){
 }
 function loadRoster(cfg){
   if(!NET.web) return Promise.resolve((window.DSLOP || {})[cfg.lop] || []);
-  return NET.get("ds", "ma=" + cfg.ma).then(function(d){ return d && d.ok ? d.ds || [] : []; }).catch(function(){ return []; });
+  return NET.get("ds", "ma=" + cfg.ma).then(function(d){ JOIN.da = (d && d.da) || []; return d && d.ok ? d.ds || [] : []; }).catch(function(){ return []; });
 }
 $("names").addEventListener("click", function(e){ var b = e.target.closest("[data-hs]"); if(!b) return; pickHs(+b.dataset.hs, JOIN.ds[+b.dataset.hs - 1]); });
 $("mOk").onclick = function(){ var s = parseInt($("mStt").value, 10), t = $("mTen").value.trim(); if(!(s > 0) || t.length < 3){ toast("Em ghi số thứ tự và họ tên đầy đủ."); return; } pickHs(s, t); };
@@ -995,6 +996,7 @@ function pickHs(stt, ten){
   $("cfName").textContent = stt + ". " + ten; $("cfInfo").textContent = "Lớp " + JOIN.cfg.lop + " · mã " + fmtCode(JOIN.cfg.ma);
   var old = sget("dk_bai_" + JOIN.cfg.ma + "_" + JOIN.cfg.lop + "_" + stt, null);
   $("cfGo").textContent = old && old.sent ? "Xem kết quả đã nộp ➜" : (old ? "Làm tiếp bài đang làm ➜" : "Bắt đầu làm bài ➜");
+  if(!old && (JOIN.da || []).indexOf(+stt) >= 0) $("cfInfo").innerHTML = esc($("cfInfo").textContent) + "<br><b style='color:#b42318'>⚠️ Bạn số " + stt + " đã nộp bài với mã này. Nếu em KHÔNG phải là bạn " + esc(ten) + ", hãy bấm Quay lại và chọn đúng tên của em.</b>";
   $("confirmBox").classList.remove("hide"); $("confirmBox").scrollIntoView({ behavior: "smooth", block: "center" });
 }
 $("cfBack").onclick = function(){ $("confirmBox").classList.add("hide"); };
@@ -1058,7 +1060,7 @@ function sendRec(){
   if(S.st.ok){ $("dSend").className = "msg ok"; $("dSend").textContent = "✅ Bài đã gửi về máy thầy cô."; return; }
   $("dSend").className = "msg wait"; $("dSend").textContent = "⏳ Đang gửi bài về máy thầy cô… (bài đã được lưu trên máy này)";
   NET.post("dk", [S.st.rec]).then(function(d){
-    if(!d || d.ok === false) throw new Error("save");
+    if(!d || d.ok === false || d.n === 0) throw new Error("save");
     S.st.ok = true; save(); $("dSend").className = "msg ok"; $("dSend").textContent = "✅ Bài đã gửi về máy thầy cô.";
   }).catch(function(){
     NET.lost(); $("dSend").className = "msg bad"; $("dSend").textContent = "⚠️ Chưa gửi được (mất kết nối). Máy đang thử gửi lại – em đừng đóng trang, báo thầy cô nhé.";
@@ -1066,7 +1068,7 @@ function sendRec(){
   });
 }
 /* gửi lại các bài đã nộp nhưng chưa gửi được (khi mở lại trang) */
-(function(){ try{ for(var i=0;i<localStorage.length;i++){ var k = localStorage.key(i); if(k.indexOf("dk_bai_") !== 0) continue; var st = sget(k); if(st && st.sent && !st.ok && st.rec){ (function(k, st){ NET.post("dk", [st.rec]).then(function(d){ if(d && d.ok !== false){ st.ok = true; sset(k, st); } }).catch(function(){}); })(k, st); } } }catch(e){} })();
+(function(){ try{ for(var i=0;i<localStorage.length;i++){ var k = localStorage.key(i); if(k.indexOf("dk_bai_") !== 0) continue; var st = sget(k); if(st && st.sent && !st.ok && st.rec){ (function(k, st){ NET.post("dk", [st.rec]).then(function(d){ if(d && d.ok !== false && d.n !== 0){ st.ok = true; sset(k, st); } }).catch(function(){}); })(k, st); } } }catch(e){} })();
 </script>
 <script>
 "use strict";
@@ -1265,7 +1267,7 @@ setInterval(function(){
 }, 60000);
 function renderToday(){
   var q = GV.q.replace(/\s+/g, "").toUpperCase();
-  var all = getCodes().slice().sort(function(a, b){ return (b.dk - a.dk) || String(b.t || "").localeCompare(String(a.t || "")); });
+  var all0 = getCodes(), all = all0.filter(function(x){ return EXAMS[x.de]; }).sort(function(a, b){ return (b.dk - a.dk) || String(b.t || "").localeCompare(String(a.t || "")); }), nOther = all0.length - all.length;
   var list = all.filter(function(x){
     var st = codeState(x);
     if(GV.f === "mo" && st.lock) return false; if(GV.f === "khoa" && !st.lock) return false; if(GV.f === "nay" && x.dk !== dayKey()) return false;
@@ -1280,6 +1282,7 @@ function renderToday(){
       + "<button class='btn sm' data-ckq='" + x.ma + "'>Xem kết quả</button> <button class='btn ghost sm' data-credo='" + x.ma + "'>🔑 Mã làm lại</button> <button class='btn ghost sm' data-cxoa='" + x.ma + "' style='color:#c62828;border-color:#e3a3a3'>🗑️ Xoá</button></td></tr>";
   }).join("");
   if(!list.length) h += "<tr><td colspan='8' class='mut'>" + (all.length ? "Không có mã phù hợp." : "Chưa tạo mã nào.") + "</td></tr>";
+  if(nOther) h += "<tr><td colspan='8' class='mut small'>Có " + nOther + " mã của trang " + OTHER_PAGE[1] + " không hiện ở đây – <a href='" + OTHER_PAGE[0] + "'>mở trang " + OTHER_PAGE[1] + "</a> để xem.</td></tr>";
   $("gToday").innerHTML = h;
   loadSrvCodes(false).then(function(ok){ if(ok) renderToday(); });
 }
@@ -1350,12 +1353,20 @@ function students(de, lop){
   var bai = {}, cham = {}, ma = $("cMa").value;
   GV.recs.forEach(function(r){
     if(!r || r.de !== de && r.t === "bai") return;
-    if(r.t === "bai" && (!lop || r.lop === lop) && (!ma || r.ma === ma)){ var k = r.lop + "|" + r.stt; if(!bai[k] || r.kt > bai[k].kt){ var n = bai[k] ? bai[k].lan + 1 : 1; bai[k] = r; r.lan = n; } }
+    if(r.t === "bai" && (!lop || r.lop === lop) && (!ma || r.ma === ma)){ var k = r.lop + "|" + r.stt; (bai[k] = bai[k] || []).push(r); }
     if(r.t === "cham"){ if(!cham[r.phien] || r.luc > cham[r.phien].luc) cham[r.phien] = r; }
   });
-  /* bản ghi chốt mới nhất có "bo" = giáo viên đã BỎ CHỐT → bài quay về trạng thái chưa chốt */
-  return Object.keys(bai).map(function(k){ var b = bai[k], c = cham[b.phien] || null; return { b: b, c: c && !c.bo ? c : null, boChot: !!(c && c.bo) }; })
-    .sort(function(x, y){ return x.b.lop.localeCompare(y.b.lop) || x.b.stt - y.b.stt; });
+  var out = [];
+  Object.keys(bai).forEach(function(k){
+    var seen = {}, a = bai[k].filter(function(r){ if(seen[r.phien]) return false; seen[r.phien] = 1; return true; });   /* một bài gửi lại nhiều lần = 1 bài */
+    a.sort(function(x, y){ return String(x.kt).localeCompare(String(y.kt)); });
+    var last = a[a.length - 1]; last.lan = a.length;
+    var cung = a.filter(function(r){ return r.ma === last.ma; });                 /* các bài khác nhau cùng mã, cùng STT */
+    function mk(b, tr){ var c = cham[b.phien] || null; return { b: b, c: c && !c.bo ? c : null, boChot: !!(c && c.bo), trung: tr }; }
+    out.push(mk(last, cung.length > 1 ? cung.length : 0));
+    cung.forEach(function(r){ if(r !== last){ r.lan = 0; out.push(mk(r, cung.length)); } });   /* không ẩn bài nào */
+  });
+  return out.sort(function(x, y){ return x.b.lop.localeCompare(y.b.lop) || x.b.stt - y.b.stt || String(y.b.kt).localeCompare(String(x.b.kt)); });
 }
 function fillMaSel(){
   var de = $("cDe").value, lop = $("cLop").value, cur = GV.wantMa || $("cMa").value, mas = {};
@@ -1431,7 +1442,7 @@ function renderTbl(){
   var nk = 0, nw = 0, nl = 0, nr = 0;
   list.forEach(function(st, i){
     var f = finalOf(st); if(f.locked) nk++; else if(f.need || f.thieu) nw++; else if(f.lech) nl++; else nr++;
-    h += "<tr class='row' data-i='" + i + "'><td>" + esc(st.b.lop) + "</td><td>" + st.b.stt + "</td><td class='l'>" + esc(st.b.ten) + (st.b.lan > 1 ? " <span class='mini'>(nộp " + st.b.lan + " lần)</span>" : "") + "</td>" + tp.map(function(q){ return "<td>" + fmtD(f.p[q.k]) + "</td>"; }).join("");
+    h += "<tr class='row' data-i='" + i + "'><td>" + esc(st.b.lop) + "</td><td>" + st.b.stt + "</td><td class='l'>" + esc(st.b.ten) + (st.b.lan > 1 ? " <span class='mini'>(nộp " + st.b.lan + " lần)</span>" : "") + (st.trung ? " <span class='mini' style='color:#b42318;font-weight:700' title='Có " + st.trung + " bài khác nhau nộp cùng STT với cùng mã – có thể một bạn đã chọn nhầm tên. Thầy cô hỏi lại học sinh.'>⚠️ trùng STT (" + st.trung + " bài)</span>" : "") + "</td>" + tp.map(function(q){ return "<td>" + fmtD(f.p[q.k]) + "</td>"; }).join("");
     if(tl){
       var mayTL = 0; Object.keys(st.b.may.it).forEach(function(k){ var x = st.b.may.it[k]; if(x.phan === "III" && x.sure) mayTL += f.it[k].d; });
       var aiO = function(w){ var a = f.ai[w]; return !f.nViet ? "–" : !a.n ? "<span class='mut'>chưa chấm</span>" : fmtD(a.s) + (a.n < f.nViet ? " <span class='mini'>(" + a.n + "/" + f.nViet + " ý)</span>" : "") + " <button class='xai' data-xai='" + w + "' data-i='" + i + "' title='Xoá điểm " + (w === "claude" ? "Claude" : "Gemini") + " của em này'>✕</button>"; };
@@ -1444,9 +1455,16 @@ function renderTbl(){
     h += "<td>" + (f.locked || !f.chua ? "<b>" + fmtD(f.tong) + "</b>" + ltGhi : "<span class='mut' title='Điểm tạm: phần viết chưa thống nhất đang tính theo máy gợi ý'>" + fmtD(f.tong) + "*</span>") + "</td><td>" + statusHtml(f) + "</td><td>" + (st.b.vp || 0) + (st.b.ly === "roibai" ? " ⚠️" : "") + " <button class='btn ghost sm' data-tai='" + i + "' title='Tải bài của em này (Word)' style='padding:2px 8px'>📄</button></td></tr>";
   });
   if(!list.length) h += "<tr><td colspan='12' class='mut'>Chưa có bài nộp cho đề này.</td></tr>";
+  var lopR = lop || (function(){ var m = $("cMa").value, x = m && getCodes().filter(function(y){ return y.ma === m; })[0]; return x ? x.lop : ""; })();
+  var ros = ((GV.roster || {})[lopR] || []), co = {}, chua = [], nTrung = 0;
+  list.forEach(function(st){ if(st.b.lop === lopR) co[st.b.stt] = 1; if(st.trung && st.b.lan) nTrung++; });
+  ros.forEach(function(t, i){ if(t && !co[i + 1]) chua.push(i + 1); });
+  if(lopR && ros.filter(Boolean).length) chua.forEach(function(s2){ h += "<tr class='none' style='color:#8593a3'><td>" + esc(lopR) + "</td><td>" + s2 + "</td><td class='l'>" + esc(ros[s2 - 1]) + "</td><td colspan='9' class='mut' style='text-align:left'>— chưa có bài nộp —</td></tr>"; });
   $("cTbl").innerHTML = h; GV.list = list;
   var nLechY = 0; list.forEach(function(st){ var f = finalOf(st); if(!f.locked) nLechY += f.lech; });
   $("cSum").innerHTML = !tl ? "<b>" + list.length + "</b> bài đã nộp · máy chấm tự động" + (list.length ? " · điểm trung bình <b>" + fmtD(Math.round(list.reduce(function(s, st){ return s + finalOf(st).tong; }, 0) / list.length * 100) / 100) + "</b>" : "") : "<b>" + list.length + "</b> bài · <b>" + nk + "</b> đã chốt · <b>" + nr + "</b> sẵn sàng chốt · <b style='color:#c62828'>" + nl + "</b> bài có ý lệch cần thầy thống nhất · " + nw + " chưa đủ hai AI chấm <span class='mini'>(* điểm tạm)</span>";
+  if(lopR && ros.filter(Boolean).length) $("cSum").innerHTML += " · lớp " + esc(lopR) + ": <b>" + Object.keys(co).length + "/" + ros.filter(Boolean).length + "</b> em có bài" + (chua.length ? " · <b style='color:#b42318'>" + chua.length + " em chưa có bài</b> (STT " + chua.join(", ") + ")" : "");
+  if(nTrung) $("cSum").innerHTML += " · <b style='color:#b42318'>⚠️ " + nTrung + " STT có nhiều bài cùng mã – có thể có bạn chọn nhầm tên</b>";
   $("cTN").textContent = "⚖️ Thầy thống nhất các ý lệch" + (nLechY ? " (" + nLechY + ")" : "");
   var nKhac = list.filter(function(st){ return khacChot(st, finalOf(st)); }).length;
   if(nKhac) $("cSum").innerHTML += " · <b style='color:#c62828'>" + nKhac + " bài đã chốt nhưng khác điểm thống nhất mới</b> (bấm ✅ Chốt để chốt lại)";
