@@ -160,7 +160,6 @@ input.num{width:220px;font-size:1.3em;font-weight:800;text-align:right;border:2p
 @media print{.top,.nav,.foot{display:none}}
 
 /* ---- Kiểm tra thường xuyên ---- */
-#cExport,#cImpC,#cImpG,#cTN,#cLockAll,#cUnlock,label:has(#cMot){display:none!important}
 .tag.txk{background:#eef6ff;color:#1F4E79}
 .txbang{overflow-x:auto;margin:10px 0 14px}
 .txbang table{border-collapse:collapse;font-size:.92em}
@@ -187,9 +186,10 @@ input.num{width:220px;font-size:1.3em;font-weight:800;text-align:right;border:2p
 .txsx li button{border:1px solid #c9d3de;background:#fff;border-radius:8px;padding:4px 9px;cursor:pointer}
 .txsx li button:disabled{opacity:.3;cursor:default}
 input.txct{font-family:Consolas,monospace;min-width:260px;letter-spacing:.5px;text-align:left}
-#tTelex{display:none}
 .txsx{counter-reset:bx;list-style:none;padding-left:0}
 .txsx li::before{counter-increment:bx;content:counter(bx);display:inline-grid;place-items:center;min-width:28px;height:28px;border-radius:50%;background:#1F4E79;color:#fff;font-weight:800;font-size:.9em}
+#cExport,#cImpC,#cImpG,#cTN,#cLockAll,#cUnlock,label:has(#cMot){display:none!important}
+#tTelex{display:none}
 </style>
 <script src="ketnoi.js"></script>
 <script src="maychu.js"></script>
@@ -202,7 +202,7 @@ input.txct{font-family:Consolas,monospace;min-width:260px;letter-spacing:.5px;te
   <div class="noprint" style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;margin-bottom:6px"><a class="btn ghost sm" id="lkLt" href="luyentap.html" style="text-decoration:none">📚 Luyện tập</a><a class="btn ghost sm" id="lkKt" href="index.html" style="text-decoration:none">📝 Kiểm tra theo bài</a><a class="btn ghost sm" id="lkDk" href="dinhky.html" style="text-decoration:none">🗓️ Kiểm tra định kỳ</a></div>
   <div class="hero">
     <div class="logo">📋</div>
-    <div style="flex:1"><h1>Kiểm tra thường xuyên – Tin học THCS</h1><div class="mut">Kiểm tra thường xuyên · Ôn tập HK1: chọn đáp án · Đúng/Sai · kéo thả · sắp xếp · nhập công thức — máy chấm ngay</div></div>
+    <div style="flex:1"><h1>Kiểm tra thường xuyên – Tin học THCS</h1><div class="mut">Chọn đáp án · kéo thả · sắp xếp · nhập công thức — máy chấm ngay</div></div>
   </div>
   <div class="card">
     <h2>🔑 Nhập mã kiểm tra thầy cô cho</h2>
@@ -271,7 +271,7 @@ input.txct{font-family:Consolas,monospace;min-width:260px;letter-spacing:.5px;te
 <section id="scGv" class="wrap hide" style="max-width:1200px">
   <div class="hero">
     <div class="logo">👨‍🏫</div>
-    <div style="flex:1"><h1>Giáo viên – Kiểm tra thường xuyên</h1><div class="mut" id="gvConn"></div></div>
+    <div style="flex:1"><h1>Giáo viên – Kiểm tra thường xuyên <span id='verTag' style='font-size:.45em;font-weight:600;color:#7a8da3'>· bản 27/12/2026</span></h1><div class="mut" id="gvConn"></div></div>
     <button class="btn ghost sm" id="gvOut">🔒 Đăng xuất</button>
   </div>
   <div class="tabs"><button class="on" data-t="tMa">🔑 Tạo mã kiểm tra</button><button data-t="tCham">📝 Chấm bài & kết quả</button></div>
@@ -976,7 +976,7 @@ function loadCode(ma){
       m === "xoa" ? "🗑️ Mã này đã bị thầy cô xoá. Em hỏi thầy cô mã mới nhé." :
       m === "khoa" ? "🔒 Mã này đã khoá (" + esc(prettyKhoa(JOIN.khoa)) + "). Em hỏi thầy cô nhé." :
       m === "cu" ? "⚠️ Mã này là mã của trang kiểm tra theo bài, không phải mã kiểm tra thường xuyên." :
-      m === "de" ? (/GK|CK|THU/.test(String(JOIN.cfg && JOIN.cfg.de || JOIN.de || "")) ? "⚠️ Đây là mã Kiểm tra định kỳ – em mở trang 🗓️ Kiểm tra định kỳ để làm bài." : "⚠️ Trang chưa có đề này. Thầy cô cần cập nhật trang.") : "❌ Mã chưa đúng. Em xem lại mã thầy cô cho.", "bad");
+      m === "de" ? (/GK|CK|THU|OT/.test(String(JOIN.cfg && JOIN.cfg.de || JOIN.de || "")) ? "⚠️ Đây là mã Kiểm tra định kỳ – em mở trang 🗓️ Kiểm tra định kỳ để làm bài." : "⚠️ Trang chưa có đề này. Thầy cô cần cập nhật trang.") : "❌ Mã chưa đúng. Em xem lại mã thầy cô cho.", "bad");
   });
 }
 function loadRoster(cfg){
@@ -1046,7 +1046,7 @@ function showDone(){
   slotsOf(ex).forEach(function(x){ if(x.s.k === "text") tlTextMax += x.s.d; });
   $("dScore").innerHTML = tnParts(ex).map(function(q){ return "<div>" + esc(q.nm) + "<b>" + fmtD(g.p[q.k]) + "</b>/ " + fmtD(q.max) + " điểm</div>"; }).join("")
     + (tl ? "<div>Tự luận – máy chấm<b>" + fmtD(tlSure) + "</b>các ý tính toán, chọn</div><div>Tự luận – phần viết<b>⏳</b>tối đa " + fmtD(tlTextMax) + " đ, thầy cô chấm</div>" : "");
-  $("dNote").innerHTML = S.st.rec.ly === "hetgio" ? "⏰ Bài được nộp tự động khi hết giờ." : (S.st.rec.ly === "roibai" ? "⚠️ Bài được nộp tự động vì rời bài quá số lần cho phép." : "Bài được máy chấm tự động.");
+  $("dNote").innerHTML = S.st.rec.ly === "hetgio" ? "⏰ Bài được nộp tự động khi hết giờ." : (S.st.rec.ly === "roibai" ? "⚠️ Bài được nộp tự động vì rời bài quá số lần cho phép." : (S.ex.phan.some(function(p){ return p.loai === "tl"; }) ? "Điểm chính thức sẽ có sau khi thầy cô chấm xong phần viết." : "Bài được máy chấm tự động."));
   sendRec();
 }
 function sendRec(){
@@ -1149,10 +1149,12 @@ document.querySelectorAll(".tabs button").forEach(function(b){ b.onclick = funct
   $("tMa").classList.toggle("hide", b.dataset.t !== "tMa"); $("tCham").classList.toggle("hide", b.dataset.t !== "tCham");
   if(b.dataset.t === "tCham") loadRecs();
 }; });
+var OTHER_DE = {"6-GK1": "Kiểm tra giữa kỳ I – Tin học 6", "7-GK1": "Kiểm tra giữa kỳ I – Tin học 7", "7-THU": "Đề làm thử – Tin học 7 (tập làm bài trên máy)", "8-GK1": "Kiểm tra giữa kỳ I – Tin học 8", "9-GK1": "Kiểm tra giữa kỳ I – Tin học 9"}, OTHER_PAGE = ["dinhky.html", "Kiểm tra định kỳ"];
+function deTen(de){ return (EXAMS[de] || {}).ten || (OTHER_DE[de] ? OTHER_DE[de] + " (trang " + OTHER_PAGE[1] + ")" : de); }
 function initGv(){
   var ids = Object.keys(EXAMS).sort();
   var opt = ids.map(function(id){ return "<option value='" + id + "'>" + esc(EXAMS[id].ten) + "</option>"; }).join("");
-  $("gDe").innerHTML = opt; $("cDe").innerHTML = opt;
+  $("gDe").innerHTML = ids.filter(function(id){ return EXAMS[id].ky !== "OT"; }).map(function(id){ return "<option value='" + id + "'>" + esc(EXAMS[id].ten) + "</option>"; }).join(""); $("cDe").innerHTML = opt;
   $("gTg").value = EXAMS[ids[0]] ? EXAMS[ids[0]].tg : 45;
   $("gDe").onchange = function(){ $("gTg").value = EXAMS[this.value].tg; };
   var p = NET.web ? NET.get("ds", "", true).then(function(d){ return d && d.all || {}; }).catch(function(){ return {}; }) : Promise.resolve(window.DSLOP || {});
@@ -1240,7 +1242,7 @@ function renderToday(){
   var h = "<tr><th>Mã</th><th>Lớp</th><th class='l'>Đề</th><th>Ngày tạo</th><th>Thời gian</th><th>Đã làm</th><th class='l'>Trạng thái</th><th></th></tr>";
   h += list.slice(0, 200).map(function(x){
     var st = codeState(x), s = GV.srv[x.ma] || {};
-    return "<tr" + (st.lock ? " style='opacity:.75'" : "") + "><td><b>" + fmtCode(x.ma) + "</b></td><td>" + esc(x.lop) + "</td><td class='l'>" + esc((EXAMS[x.de] || {}).ten || x.de) + "</td><td>" + fmtDk(x.dk) + "</td><td>" + (x.tg ? x.tg + " phút" : "") + "</td><td>" + (s.si ? (s.lam || 0) + "/" + s.si : (s.lam || "")) + "</td><td class='l small'>" + esc(st.txt) + "</td><td style='white-space:nowrap'>"
+    return "<tr" + (st.lock ? " style='opacity:.75'" : "") + "><td><b>" + fmtCode(x.ma) + "</b></td><td>" + esc(x.lop) + "</td><td class='l'>" + esc(deTen(x.de)) + "</td><td>" + fmtDk(x.dk) + "</td><td>" + (x.tg ? x.tg + " phút" : "") + "</td><td>" + (s.si ? (s.lam || 0) + "/" + s.si : (s.lam || "")) + "</td><td class='l small'>" + esc(st.txt) + "</td><td style='white-space:nowrap'>"
       + (st.lock ? "" : "<button class='btn ghost sm' data-cshow='" + x.ma + "'>Chiếu</button> ")
       + (st.can ? "<button class='btn ghost sm' data-ckh='" + x.ma + "|" + (st.lock ? 0 : 1) + "'>" + (st.lock ? "🔓 Mở khoá" : "🔒 Khoá") + "</button> " : "")
       + "<button class='btn sm' data-ckq='" + x.ma + "'>Xem kết quả</button> <button class='btn ghost sm' data-credo='" + x.ma + "'>🔑 Mã làm lại</button> <button class='btn ghost sm' data-cxoa='" + x.ma + "' style='color:#c62828;border-color:#e3a3a3'>🗑️ Xoá</button></td></tr>";
@@ -1259,8 +1261,8 @@ $("gToday").addEventListener("click", function(e){
   if(rb){ dlg("<div style='text-align:center'><h2>🔑 Mã làm lại – mã kiểm tra " + fmtCode(rb.dataset.credo) + "</h2><div class='codebig'>" + redoPin(rb.dataset.credo) + "</div><p class='mut'>Chỉ đọc cho em cần làm lại, không chiếu lên màn hình. Mã này khác mã giáo viên và chỉ dùng cho bài của mã kiểm tra này.</p><button class='btn' onclick='dlgClose()'>Đóng</button></div>"); return; }
   var b = e.target.closest("[data-cshow],[data-ckh],[data-ckq]"); if(!b) return;
   var ma = b.dataset.cshow || b.dataset.ckq || b.dataset.ckh.split("|")[0], x = getCodes().filter(function(y){ return y.ma === ma; })[0]; if(!x) return;
-  if(b.dataset.cshow){ dlg("<div style='text-align:center'><div class='mut'>Lớp " + esc(x.lop) + " · " + esc((EXAMS[x.de] || {}).ten || x.de) + "</div><div class='codebig' style='font-size:120px'>" + fmtCode(x.ma) + "</div><button class='btn' onclick='dlgClose()'>Đóng</button></div>", true); return; }
-  if(b.dataset.ckq){
+  if(b.dataset.cshow){ dlg("<div style='text-align:center'><div class='mut'>Lớp " + esc(x.lop) + " · " + esc(deTen(x.de)) + "</div><div class='codebig' style='font-size:120px'>" + fmtCode(x.ma) + "</div><button class='btn' onclick='dlgClose()'>Đóng</button></div>", true); return; }
+  if(b.dataset.ckq){ if(!EXAMS[x.de] && OTHER_DE[x.de]){ dlg("<h2>📂 Kết quả ở trang " + OTHER_PAGE[1] + "</h2><p>Mã <b>" + fmtCode(x.ma) + "</b> (lớp " + esc(x.lop) + ") là của đề <b>" + esc(OTHER_DE[x.de]) + "</b>. Bài làm và điểm của đề này được xem ở trang <b>" + OTHER_PAGE[1] + "</b>.</p><div class='foot'><button class='btn ghost' onclick='dlgClose()'>Đóng</button><div class='sp'></div><a class='btn' href='" + OTHER_PAGE[0] + "'>Mở trang " + OTHER_PAGE[1] + " ➜</a></div>"); return; }
     document.querySelector(".tabs button[data-t='tCham']").click();
     $("cDe").value = x.de; GV.wantMa = x.ma; GV.wantLop = x.lop; return;
   }
@@ -1284,7 +1286,7 @@ function boMa(ma, luc){           /* gỡ mã đã xoá và bài làm của mã 
   delete GV.srv[ma];
 }
 function askXoa(x){
-  dlg("<h2 style='color:#c62828'>🗑️ Xoá mã " + fmtCode(x.ma) + "</h2><p>Lớp <b>" + esc(x.lop) + "</b> · " + esc((EXAMS[x.de] || {}).ten || x.de) + " · tạo ngày " + fmtDk(x.dk) + "</p>"
+  dlg("<h2 style='color:#c62828'>🗑️ Xoá mã " + fmtCode(x.ma) + "</h2><p>Lớp <b>" + esc(x.lop) + "</b> · " + esc(deTen(x.de)) + " · tạo ngày " + fmtDk(x.dk) + "</p>"
     + "<p style='color:#8a1c1c'>Mã và <b>toàn bộ bài làm, điểm AI, điểm đã chốt của mã này</b> sẽ bị xoá khỏi danh sách và bảng điểm. Dữ liệu được chuyển sang trang “DaXoa” trên máy chủ để khôi phục khi cần.</p>"
     + "<p>Gõ lại mã <b>" + x.ma + "</b> để xác nhận:</p><input id='xIn' inputmode='numeric' maxlength='7' style='width:100%;padding:10px;font-size:1.2em;border:2px solid #dbe3ec;border-radius:10px'>"
     + "<div class='foot'><button class='btn ghost' onclick='dlgClose()'>Huỷ</button><div class='sp'></div><button class='btn' id='xOk' style='background:#c62828' disabled>Xoá mã</button></div>");
@@ -1307,7 +1309,7 @@ function loadRecs(){
     if(d && d.err === "key"){ $("cSum").textContent = "🔒 Mã bí mật chưa đúng."; return; }
     GV.recs = (d && d.recs) || [];
     var cur = $("cDe").value, bai = GV.recs.filter(function(r){ return r.t === "bai" && EXAMS[r.de]; });
-    if(bai.length && !bai.some(function(r){ return r.de === cur; })){ bai.sort(function(a, b){ return String(b.kt).localeCompare(String(a.kt)); }); $("cDe").value = bai[0].de; }
+    if(!GV.wantMa && bai.length && !bai.some(function(r){ return r.de === cur; })){ bai.sort(function(a, b){ return String(b.kt).localeCompare(String(a.kt)); }); $("cDe").value = bai[0].de; }
     fillFilters(); if(GV.wantLop){ $("cLop").value = GV.wantLop; GV.wantLop = ""; } fillMaSel(); renderTbl();
   }).catch(function(){ $("cSum").textContent = "⚠️ Chưa tải được bài làm (kiểm tra kết nối máy chủ)."; });
 }
