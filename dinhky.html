@@ -231,6 +231,7 @@ input.txct{font-family:Consolas,monospace;min-width:260px;letter-spacing:.5px;te
       <button class="btn org" id="cfGo">Bắt đầu làm bài ➜</button>
     </div>
   </div>
+  <div class="noprint" style="text-align:center;margin:10px 0 4px"><button class="btn ghost sm" id="bGuiHet" title="Dùng khi thầy cô báo chưa thấy bài của em">📤 Gửi lại các bài đã nộp trên máy này</button><div id="guiHetMsg" class="msg hide" style="margin-top:8px"></div></div>
   <p class="mut small" style="margin-top:18px">Bài làm được tự động lưu tạm trên máy sau mỗi thao tác. Nếu máy bị tắt, em mở lại trang, nhập lại mã và chọn đúng tên để làm tiếp.
     <button class="btn ghost sm" id="btnGv" style="float:right">👨‍🏫 Giáo viên</button></p>
 </section>
@@ -279,7 +280,7 @@ input.txct{font-family:Consolas,monospace;min-width:260px;letter-spacing:.5px;te
 <section id="scGv" class="wrap hide" style="max-width:1200px">
   <div class="hero">
     <div class="logo">👨‍🏫</div>
-    <div style="flex:1"><h1>Giáo viên – Kiểm tra định kỳ <span id='verTag' style='font-size:.45em;font-weight:600;color:#7a8da3'>· bản 27/12/2026 · có Cuối kì I</span></h1><div class="mut" id="gvConn"></div></div>
+    <div style="flex:1"><h1>Giáo viên – Kiểm tra định kỳ <span id='verTag' style='font-size:.45em;font-weight:600;color:#7a8da3'>· bản 31/12/2026 · có Cuối kì I</span></h1><div class="mut" id="gvConn"></div></div>
     <button class="btn ghost sm" id="gvOut">🔒 Đăng xuất</button>
   </div>
   <div class="tabs"><button class="on" data-t="tMa">🔑 Tạo mã kiểm tra</button><button data-t="tCham">📝 Chấm bài & kết quả</button></div>
@@ -1047,6 +1048,7 @@ $("cfGo").onclick = function(){
     st = { phien: phien, ans: {}, flag: {}, start: Date.now(), vp: 0, cur: 0, perm: perm, sent: false };
   }
   S.st = st; buildScreens();
+  if(st.sent && st.ok && st.rec && Array.isArray(JOIN.da) && JOIN.da.length && JOIN.da.indexOf(+S.hs.stt) < 0){ st.ok = false; save(); }   /* máy chủ chưa ghi nhận → gửi lại */
   if(st.sent){ showDone(); return; }
   save();
   $("tWho").innerHTML = esc(S.hs.stt + ". " + S.hs.ten) + " <small>· Lớp " + esc(S.cfg.lop) + " · " + esc(ex.ten) + "</small>";
@@ -1060,7 +1062,7 @@ function redoPin(ma){ var t = "lamlai|dk|" + ma, h = 2166136261; for(var i = 0; 
 $("redoOk").onclick = function(){
   if(!S) return;
   if($("redoIn").value.replace(/\s/g, "") !== redoPin(S.cfg.ma)){ toast("Mã làm lại chưa đúng. Em hỏi thầy cô nhé."); return; }
-  if(!S.st.ok){ toast("Bài trước chưa gửi được về máy thầy cô – em chờ gửi xong rồi mới làm lại."); return; }
+  if(S.st.ok !== true && S.st.ok !== "cu"){ toast("Bài trước chưa được máy chủ xác nhận – em chờ gửi xong rồi mới làm lại."); return; }
   try{ localStorage.removeItem(skey()); }catch(e){}
   $("redoIn").value = ""; $("scDone").classList.add("hide"); $("scJoin").classList.remove("hide");
   toast("Đã cho phép làm lại. Em bấm “Bắt đầu làm bài”.");
@@ -1075,6 +1077,7 @@ function submit(why){
   S.st.rec = { id: S.st.phien + "-b", t: "bai", phien: S.st.phien, ma: S.cfg.ma, de: S.cfg.de, lop: S.cfg.lop, stt: S.hs.stt, ten: S.hs.ten,
     tl: S.st.ans, may: { it: g.it, p: g.p, sure: g.sure, tong: g.tong }, vp: S.st.vp, ly: why, bd: new Date(S.st.start).toISOString(), kt: new Date(S.st.end).toISOString() };
   S.st.ok = false; save(); clearInterval(TICK); exitFull();
+  if(why === "hetgio"){ S.st.cho = 1; showDone(); setTimeout(function(){ if(S && S.st && S.st.cho){ S.st.cho = 0; sendRec(); } }, Math.random() * 8000); return; }
   showDone();
 }
 function showDone(){
@@ -1088,22 +1091,64 @@ function showDone(){
   $("dScore").innerHTML = tnParts(ex).map(function(q){ return "<div>" + esc(q.nm) + "<b>" + fmtD(g.p[q.k]) + "</b>/ " + fmtD(q.max) + " điểm</div>"; }).join("")
     + (ex.truKhung ? "<div>Tổng điểm<b>" + fmtD(g.tong) + "</b>/ 10 điểm</div>" : "")
     + (tl ? "<div>Tự luận – máy chấm<b>" + fmtD(tlSure) + "</b>các ý tính toán, chọn</div><div>Tự luận – phần viết<b>⏳</b>tối đa " + fmtD(tlTextMax) + " đ, thầy cô chấm</div>" : "");
+  if(S.st.cho){ $("dSend").className = "msg wait"; $("dSend").textContent = "⏳ Đang chờ lượt gửi bài (cả lớp nộp cùng lúc)…"; }
   $("dNote").innerHTML = S.st.rec.ly === "hetgio" ? "⏰ Bài được nộp tự động khi hết giờ." : (S.st.rec.ly === "roibai" ? "⚠️ Bài được nộp tự động vì rời bài quá số lần cho phép." : (S.ex.phan.some(function(p){ return p.loai === "tl"; }) ? "Điểm chính thức sẽ có sau khi thầy cô chấm xong phần viết." : "Bài được máy chấm tự động."));
-  sendRec();
+  if(!S.st.cho) sendRec();
 }
+function daGui(){ var cu = S.st.ok === "cu"; $("dSend").className = cu ? "msg wait" : "msg ok";
+  $("dSend").innerHTML = (cu ? "📨 Đã gửi bài, nhưng máy chủ chưa xác nhận được (máy chủ bản cũ) – em báo thầy cô kiểm tra." : "✅ Máy chủ đã nhận và lưu bài của em" + (S.st.dong ? " (dòng " + S.st.dong + ")" : "") + ".") + " <button class='btn ghost sm' id='bGuiLai' style='margin-left:8px' title='Nếu thầy cô chưa thấy bài của em, bấm để gửi lại (bài vẫn giữ nguyên)'>📤 Gửi lại bài</button>"; $("bGuiLai").onclick = guiLai; }
+function guiLai(){ if(!S || !S.st || !S.st.rec) return; S.st.ok = false; save(); sendRec(); }
+/* Kết quả gửi: true = máy chủ đã xác nhận; "cu" = máy chủ bản cũ (không xác nhận được); false = chưa nhận */
+function ketQuaGui(d, id){
+  if(!d || d.ok === false || d.n === 0) return false;
+  if(!NET.web) return true;                       /* máy chủ phòng máy: ghi thẳng vào tệp */
+  if(!Array.isArray(d.ids)) return "cu";
+  return d.ids.indexOf(id) >= 0;
+}
+function hoiLai(id, lan){   /* xác nhận lần 2: hỏi máy chủ bài đã nằm trên Trang tính chưa */
+  return new Promise(function(ok){ setTimeout(ok, 1500 + Math.random() * 1500); }).then(function(){ return NET.get("xn", "id=" + encodeURIComponent(id)); })
+    .then(function(d){ if(d && d.co) return d.dong || 0; if(lan < 2) return hoiLai(id, lan + 1); throw new Error("chua-thay"); });
+}
+var GUI_DANG = false;
 function sendRec(){
-  if(S.st.ok){ $("dSend").className = "msg ok"; $("dSend").textContent = "✅ Bài đã gửi về máy thầy cô."; return; }
+  if(S.st.ok){ daGui(); return; }
+  if(GUI_DANG) return; GUI_DANG = true;
+  var st = S.st, id = st.rec.id;
   $("dSend").className = "msg wait"; $("dSend").textContent = "⏳ Đang gửi bài về máy thầy cô… (bài đã được lưu trên máy này)";
-  NET.post("dk", [S.st.rec]).then(function(d){
-    if(!d || d.ok === false || d.n === 0) throw new Error("save");
-    S.st.ok = true; save(); $("dSend").className = "msg ok"; $("dSend").textContent = "✅ Bài đã gửi về máy thầy cô.";
+  NET.post("dk", [st.rec]).then(function(d){
+    var k = ketQuaGui(d, id);
+    if(!k) throw new Error("save");
+    if(k === "cu" || !NET.web) return k;
+    $("dSend").textContent = "⏳ Đã gửi – đang chờ máy chủ xác nhận bài đã được lưu…";
+    return hoiLai(id, 0).then(function(dong){ st.dong = dong; return true; });
+  }).then(function(k){
+    GUI_DANG = false; st.ok = k; if(S && S.st === st){ save(); daGui(); } else sset("dk_bai_" + st.rec.ma + "_" + st.rec.lop + "_" + st.rec.stt, st);
   }).catch(function(){
-    NET.lost(); $("dSend").className = "msg bad"; $("dSend").textContent = "⚠️ Chưa gửi được (mất kết nối). Máy đang thử gửi lại – em đừng đóng trang, báo thầy cô nhé.";
-    setTimeout(sendRec, 8000);
+    GUI_DANG = false; NET.lost(); $("dSend").className = "msg bad"; $("dSend").textContent = "⚠️ Máy chủ CHƯA xác nhận đã nhận bài. Máy đang tự gửi lại – em đừng đóng trang, báo thầy cô nhé.";
+    setTimeout(sendRec, 6000 + Math.random() * 8000);
   });
 }
+/* gửi lại MỌI bài đã nộp trên máy này trong 14 ngày (kể cả bài đã báo gửi được) – máy giáo viên tự gộp bài trùng theo phiên */
+$("bGuiHet").onclick = function(){
+  var ks = [], recs = [], now = Date.now(), m = $("guiHetMsg");
+  try{ for(var i = 0; i < localStorage.length; i++){ var k = localStorage.key(i); if(k.indexOf("dk_bai_") !== 0) continue; var st = sget(k, null);
+    if(st && st.sent && st.rec && now - (st.end || 0) < 14 * 864e5){ ks.push(k); recs.push(st.rec); } } }catch(e){}
+  m.classList.remove("hide");
+  if(!recs.length){ m.className = "msg wait"; m.textContent = "Máy này không có bài nào đã nộp trong 14 ngày qua."; return; }
+  m.className = "msg wait"; m.textContent = "⏳ Đang gửi lại " + recs.length + " bài…";
+  NET.post("dk", recs).then(function(d){
+    if(!d || d.ok === false || d.n === 0) throw new Error("save");
+    var tot = [], hong = [];
+    ks.forEach(function(k, i){ var st = sget(k, null), x = ketQuaGui(d, recs[i].id); (x ? tot : hong).push(recs[i]); if(st && x){ st.ok = x; sset(k, st); } });
+    var ten = function(a){ return a.map(function(r){ return esc(r.stt + ". " + r.ten + " (" + r.lop + ")"); }).join(", "); };
+    if(Array.isArray(d.ids) || !NET.web){
+      m.className = hong.length ? "msg bad" : "msg ok";
+      m.innerHTML = (tot.length ? "✅ Máy chủ đã nhận và lưu " + tot.length + " bài: " + ten(tot) : "") + (hong.length ? (tot.length ? "<br>" : "") + "⚠️ Máy chủ chưa xác nhận " + hong.length + " bài: " + ten(hong) + " – em bấm lại sau ít phút." : "");
+    } else { m.className = "msg wait"; m.innerHTML = "📨 Đã gửi lại " + recs.length + " bài (máy chủ bản cũ nên chưa xác nhận được): " + ten(recs); }
+  }).catch(function(){ NET.lost(); m.className = "msg bad"; m.textContent = "⚠️ Chưa gửi được (mất kết nối). Em bấm lại sau ít phút."; });
+};
 /* gửi lại các bài đã nộp nhưng chưa gửi được (khi mở lại trang) */
-(function(){ try{ for(var i=0;i<localStorage.length;i++){ var k = localStorage.key(i); if(k.indexOf("dk_bai_") !== 0) continue; var st = sget(k); if(st && st.sent && !st.ok && st.rec){ (function(k, st){ NET.post("dk", [st.rec]).then(function(d){ if(d && d.ok !== false && d.n !== 0){ st.ok = true; sset(k, st); } }).catch(function(){}); })(k, st); } } }catch(e){} })();
+(function(){ try{ for(var i=0;i<localStorage.length;i++){ var k = localStorage.key(i); if(k.indexOf("dk_bai_") !== 0) continue; var st = sget(k); if(st && st.sent && !st.ok && st.rec){ (function(k, st){ NET.post("dk", [st.rec]).then(function(d){ var x = ketQuaGui(d, st.rec.id); if(x){ st.ok = x; sset(k, st); } }).catch(function(){}); })(k, st); } } }catch(e){} })();
 </script>
 <script>
 "use strict";
